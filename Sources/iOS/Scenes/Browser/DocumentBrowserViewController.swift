@@ -262,7 +262,7 @@ class DocumentBrowserViewController: UIDocumentBrowserViewController,
             fileURL: documentURL, filename: documentURL.lastPathComponent,
             typeIdentifier: "dev.katei.wasmic.wasm")
         intent.functionName = export?.name ?? "Function Name"
-        intent.arguments = [0]
+        intent.arguments = ["0"]
         let interaction = INInteraction(intent: intent, response: nil)
         interaction.donate { error in
             guard let error = error else { return }

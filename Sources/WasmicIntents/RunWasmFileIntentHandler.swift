@@ -36,12 +36,27 @@ final class RunWasmFileIntentHandler: NSObject, RunWasmFileIntentHandling {
         let arguments = intent.arguments ?? []
 
         do {
-            let results = try WebAssembly.execute(
-                wasmBytes: Array(file.data),
-                function: functionName,
-                args: arguments.map(\.description))
             let response = RunWasmFileIntentResponse(code: .success, userActivity: nil)
-            response.results = results.map { $0.asDouble }
+            if functionName == "_start" {
+                var stdout = ""
+                var stderr = ""
+                let exitCode = try WebAssembly.startWasiApp(
+                    wasmBytes: Array(file.data),
+                    args: arguments.map(\.description),
+                    stdout: { stdout += $0 },
+                    stderr: { stderr += $0 })
+                if exitCode == 0 {
+                    response.results = [stdout]
+                } else {
+                    response.results = [stdout, stderr, "Exit with \(exitCode)"]
+                }
+            } else {
+                let results = try WebAssembly.execute(
+                    wasmBytes: Array(file.data),
+                    function: functionName,
+                    args: arguments.map(\.description))
+                response.results = results.map(\.description)
+            }
             completion(response)
         } catch {
             os_log(
@@ -49,17 +64,6 @@ final class RunWasmFileIntentHandler: NSObject, RunWasmFileIntentHandling {
                 log: OSLog.default, type: .error,
                 file as CVarArg, error as CVarArg)
             completion(.init(code: .failure, userActivity: nil))
-        }
-    }
-}
-
-extension WebAssembly.Value {
-    fileprivate var asDouble: Double {
-        switch self {
-        case .i32(let v): return Double(v)
-        case .i64(let v): return Double(v)
-        case .f32(let v): return Double(v)
-        case .f64(let v): return Double(v)
         }
     }
 }

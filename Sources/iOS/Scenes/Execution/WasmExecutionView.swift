@@ -174,7 +174,7 @@ class WasmExecutor: ObservableObject {
                 let newState: State
                 if self.runAsWASI {
                     let exitCode = try WebAssembly.startWasiApp(
-                        wasmBytes: self.bytes, args: [],
+                        wasmBytes: self.bytes, args: self.arguments,
                         stdout: { output in
                             DispatchQueue.main.async {
                                 self.output += output

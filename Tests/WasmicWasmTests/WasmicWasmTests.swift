@@ -44,6 +44,53 @@ class WasmExecutorTests: XCTestCase {
         }
     }
 
+    func testStartWasiAppCapturesStdoutUsingIovecLength() throws {
+        let wat = """
+            (module
+              (import "wasi_snapshot_preview1" "fd_write"
+                (func $fd_write (param i32 i32 i32 i32) (result i32)))
+              (memory (export "memory") 1)
+              (data (i32.const 32) "clean-url\\ntrailing bytes")
+              (func (export "_start")
+                (i32.store (i32.const 0) (i32.const 32))
+                (i32.store (i32.const 4) (i32.const 10))
+                (call $fd_write
+                  (i32.const 1)
+                  (i32.const 0)
+                  (i32.const 1)
+                  (i32.const 16))
+                drop))
+            """
+        let compiled = expectation(description: "Compile WASI stdout fixture")
+        var wasmBytes: [UInt8]?
+        var compilationErrors: WebAssembly.CompilationErrors?
+        WebAssembly.compileWat(fileName: "stdout.wat", content: wat) { result in
+            switch result {
+            case .success(let bytes):
+                wasmBytes = bytes
+            case .failure(let errors):
+                compilationErrors = errors
+            }
+            compiled.fulfill()
+        }
+        waitForExpectations(timeout: 1)
+
+        if let errors = compilationErrors {
+            XCTFail("Compilation failed: \(errors)")
+        }
+        let bytes = try XCTUnwrap(wasmBytes)
+        var stdout = ""
+        var stderr = ""
+        let exitCode = try WebAssembly.startWasiApp(
+            wasmBytes: bytes,
+            args: [],
+            stdout: { stdout += $0 },
+            stderr: { stderr += $0 })
+        XCTAssertEqual(exitCode, 0)
+        XCTAssertEqual(stdout, "clean-url\n")
+        XCTAssertEqual(stderr, "")
+    }
+
     func testCompileError() throws {
         let wat = """
             (module invalid)

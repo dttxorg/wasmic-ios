@@ -232,7 +232,7 @@
 					<key>INIntentParameterTag</key>
 					<integer>9</integer>
 					<key>INIntentParameterType</key>
-					<string>Decimal</string>
+					<string>String</string>
 				</dict>
 			</array>
 			<key>INIntentResponse</key>
@@ -278,7 +278,7 @@
 						<key>INIntentResponseParameterTag</key>
 						<integer>3</integer>
 						<key>INIntentResponseParameterType</key>
-						<string>Decimal</string>
+						<string>String</string>
 					</dict>
 				</array>
 			</dict>

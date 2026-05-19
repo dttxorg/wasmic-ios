@@ -104,9 +104,8 @@ public struct WebAssembly {
         let stderr: (String) -> Void
 
         func write(fd: Int32, iov: iovec) -> Int {
-            let output = String(
-                decodingCString: iov.iov_base.assumingMemoryBound(to: UInt8.self),
-                as: UTF8.self)
+            let bytes = UnsafeRawBufferPointer(start: iov.iov_base, count: iov.iov_len)
+            let output = String(decoding: bytes, as: UTF8.self)
             switch fd {
             case 1: stdout(output)
             case 2: stderr(output)
